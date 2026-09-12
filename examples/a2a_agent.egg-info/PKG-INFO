@@ -1,0 +1,9 @@
+Metadata-Version: 2.4
+Name: a2a-agent
+Version: 0.1.0
+Summary: Simple LangChain agent deployed on LangSmith Agent Server with A2A support
+Requires-Python: >=3.11
+Requires-Dist: langgraph>=0.6.0
+Requires-Dist: langchain>=0.3.0
+Requires-Dist: langchain-openai>=0.3.0
+Requires-Dist: langgraph-api>=0.13.0

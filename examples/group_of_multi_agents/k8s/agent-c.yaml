@@ -1,0 +1,153 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: agent-c-postgres
+  labels:
+    app: agent-c-postgres
+spec:
+  serviceName: agent-c-postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-c-postgres
+  template:
+    metadata:
+      labels:
+        app: agent-c-postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: postgres
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              value: postgres
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-c-postgres
+spec:
+  selector:
+    app: agent-c-postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-c-redis
+  labels:
+    app: agent-c-redis
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-c-redis
+  template:
+    metadata:
+      labels:
+        app: agent-c-redis
+    spec:
+      containers:
+        - name: redis
+          image: redis:6
+          ports:
+            - containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-c-redis
+spec:
+  selector:
+    app: agent-c-redis
+  ports:
+    - port: 6379
+      targetPort: 6379
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-c
+  labels:
+    app: agent-c
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-c
+  template:
+    metadata:
+      labels:
+        app: agent-c
+    spec:
+      containers:
+        - name: langgraph-api
+          image: a2a-agent-c:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: a2a-agent-credentials
+          env:
+            - name: REDIS_URI
+              value: redis://agent-c-redis:6379
+            - name: POSTGRES_URI
+              value: postgres://postgres:postgres@agent-c-postgres:5432/postgres?sslmode=disable
+          readinessProbe:
+            httpGet:
+              path: /ok
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /ok
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-c
+spec:
+  selector:
+    app: agent-c
+  ports:
+    - port: 8000
+      targetPort: 8000
