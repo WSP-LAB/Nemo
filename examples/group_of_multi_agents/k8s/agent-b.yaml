@@ -98,6 +98,11 @@ spec:
     - port: 6379
       targetPort: 6379
 ---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-b
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -114,6 +119,7 @@ spec:
       labels:
         app: agent-b
     spec:
+      serviceAccountName: agent-b
       containers:
         - name: langgraph-api
           image: a2a-agent-b:latest

@@ -1,0 +1,17 @@
+{
+  "name": "nemo-authz",
+  "version": "0.1.0",
+  "description": "OAuth 2.0 / RFC 8693 Token Exchange Authorization Server, with client authentication bound to SPIRE-issued SPIFFE identities (RFC 8705 mTLS, SAN URI) instead of a shared secret.",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "oidc-provider": "^8.4.0"
+  }
+}

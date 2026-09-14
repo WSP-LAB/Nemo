@@ -32,6 +32,9 @@ class KeycloakClient:
             transport=transport,
             timeout=10,
         )
+        # client_auth_method == "mtls_proxy": no cert here either -- the mesh
+        # sidecar handles mTLS to the authorization server transparently, on
+        # a connection this httpx.Client never has to know is happening.
 
     def exchange(self, subject_token: str, scopes: list[str], audience: str) -> str:
         """Trade ``subject_token`` for a token limited to ``scopes`` and meant for ``audience``."""
@@ -55,8 +58,12 @@ class KeycloakClient:
 
     def _request_token(self, form: dict[str, str]) -> str:
         form = {**form, "client_id": self._settings.client_id}
-        if not self._settings.uses_mtls:
+        if self._settings.client_auth_method == "client_secret":
             form["client_secret"] = self._settings.client_secret or ""
+        # mtls_local_cert: the certificate on self._http.cert *is* the
+        # credential -- nothing to add to the form.
+        # mtls_proxy: likewise, except the certificate lives in the sidecar,
+        # not here -- still nothing to add to the form.
         response = self._http.post(self._settings.token_url, data=form)
         if response.status_code != 200:
             raise TokenExchangeError(f"{response.status_code} from token endpoint: {response.text}")
