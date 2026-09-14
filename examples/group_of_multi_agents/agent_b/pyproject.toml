@@ -1,13 +1,14 @@
 [project]
 name = "a2a-agent-b"
 version = "0.1.0"
-description = "AGENT-B (text-analysis worker) deployed on LangGraph Agent Server with A2A support"
+description = "AGENT-B (web-search worker) deployed on LangGraph Agent Server with A2A support"
 requires-python = ">=3.11"
 dependencies = [
     "langgraph>=0.6.0",
     "langchain>=0.3.0",
     "langchain-openai>=0.3.0",
     "langgraph-api>=0.13.0",
+    "ddgs>=9.0.0",
 ]
 
 [build-system]

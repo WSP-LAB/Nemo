@@ -60,6 +60,102 @@ spec:
     - port: 5432
       targetPort: 5432
 ---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agent-c-appdb-init
+data:
+  init.sql: |
+    CREATE TABLE employees (
+        id SERIAL PRIMARY KEY,
+        name TEXT NOT NULL,
+        department TEXT NOT NULL,
+        salary INTEGER NOT NULL
+    );
+
+    INSERT INTO employees (name, department, salary) VALUES
+        ('Alice Kim', 'Engineering', 95000),
+        ('Bob Lee', 'Engineering', 88000),
+        ('Carol Park', 'Sales', 72000),
+        ('David Choi', 'Sales', 68000),
+        ('Eve Jung', 'Marketing', 75000);
+
+    -- Dedicated read-only role: agent_c's query_database tool connects as
+    -- this user, not the postgres superuser, so an LLM-composed query can't
+    -- write/drop even if the tool-level SELECT-only guard were bypassed.
+    CREATE USER app_readonly WITH PASSWORD 'app_readonly_password';
+    GRANT CONNECT ON DATABASE postgres TO app_readonly;
+    GRANT USAGE ON SCHEMA public TO app_readonly;
+    GRANT SELECT ON employees TO app_readonly;
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: agent-c-appdb
+  labels:
+    app: agent-c-appdb
+spec:
+  serviceName: agent-c-appdb
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-c-appdb
+  template:
+    metadata:
+      labels:
+        app: agent-c-appdb
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: postgres
+            - name: POSTGRES_USER
+              value: postgres
+            - name: POSTGRES_PASSWORD
+              value: postgres
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: init
+          configMap:
+            name: agent-c-appdb-init
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-c-appdb
+spec:
+  selector:
+    app: agent-c-appdb
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -128,6 +224,8 @@ spec:
               value: redis://agent-c-redis:6379
             - name: POSTGRES_URI
               value: postgres://postgres:postgres@agent-c-postgres:5432/postgres?sslmode=disable
+            - name: APP_DB_URI
+              value: postgresql://app_readonly:app_readonly_password@agent-c-appdb:5432/postgres
           readinessProbe:
             httpGet:
               path: /ok
