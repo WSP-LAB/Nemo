@@ -2,3 +2,6 @@ venv/
 .env
 __pycache__/
 *.pyc
+
+examples/group_of_multi_agents/*/.dockerignore
+examples/group_of_multi_agents/*/src/a2a_agent_a.egg-info/

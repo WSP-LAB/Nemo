@@ -3,7 +3,7 @@
 Three independent LangGraph Agent Server deployments that talk to each other over the [A2A protocol](https://a2a-protocol.org):
 
 - **AGENT-A** (`agent_a/`) — orchestrator.
-- **AGENT-B** (`agent_b/`) — web-search worker (`web_search`, via `ddgs`, no API key required).
+- **AGENT-B** (`agent_b/`) — webpage-fetch worker (`fetch_webpage`: fetches a URL and returns its visible text).
 - **AGENT-C** (`agent_c/`) — database worker (`query_database`, read-only SELECT access to a seeded `employees` table).
 
 Each is its own LangGraph project (own `pyproject.toml` / `langgraph.json`), built into its own image, with its own Postgres + Redis for LangGraph Agent Server state. AGENT-C additionally gets its own small Postgres (`agent-c-appdb`) holding the `employees` table it queries — separate from its LangGraph-state Postgres, and accessed through a dedicated `app_readonly` role that only has `SELECT` (see `k8s/agent-c.yaml`'s `agent-c-appdb-init` ConfigMap).
@@ -49,22 +49,31 @@ kubectl apply -f k8s/
 
 This creates, per agent: a Postgres `StatefulSet` + `Service`, a Redis `Deployment` + `Service`, and the `langgraph-api` `Deployment` + `Service` itself — plus, for AGENT-C only, the extra `agent-c-appdb` Postgres `StatefulSet` + `Service` and its seed-data `ConfigMap`. No namespace is hardcoded — apply with `-n <namespace>` if you want it somewhere other than your current context's default.
 
-<!-- ## 6. Verify
+## 6. Port forward
 
 ```bash
-kubectl get pods -w   # wait for everything to be Running/Ready
-kubectl port-forward svc/agent-a 8123:8000
+kubectl port-forward svc/agent-a 8123:8000 &
 ```
 
-In another shell, repeat the checks from `TODO-self-hosted.md` against
-`agent-a`:
+
+## 7. Check Assistant ID
+
+```bash
+curl -s -X POST http://127.0.0.1:8123/assistants/search -d '{}'
+```
+
+
+## 8. Check Status
 
 ```bash
 curl http://127.0.0.1:8123/ok
-curl -X POST http://127.0.0.1:8123/assistants/search -d '{}'
-# grab the assistant_id from the response, then:
-curl "http://127.0.0.1:8123/.well-known/agent-card.json?assistant_id=<uuid>"
-curl -X POST http://127.0.0.1:8123/a2a/<uuid> \
+```
+
+
+## 9. prompt
+
+```bash
+curl -X POST "http://127.0.0.1:8123/a2a/${ASSISTANT_ID}" \
   -H 'content-type: application/json' \
   -d '{
     "jsonrpc": "2.0",
@@ -74,17 +83,9 @@ curl -X POST http://127.0.0.1:8123/a2a/<uuid> \
       "message": {
         "role": "user",
         "messageId": "test-1",
-        "parts": [{"kind": "text", "text": "What's the latest LangGraph release, and which departments do our employees work in?"}]
+        "parts": [{"kind": "text", "text": "Please look up the salary of the person whose name is written on https://test.changoo.xyz from app-db and let me know."}]
       }
     }
   }'
+
 ```
-
-A correct round trip answers both parts of the question. To confirm AGENT-A
-actually fanned the request out over A2A rather than answering from its own
-model, check the peers' logs for the inbound `/a2a/` request:
-
-```bash
-kubectl logs deploy/agent-b
-kubectl logs deploy/agent-c
-``` -->

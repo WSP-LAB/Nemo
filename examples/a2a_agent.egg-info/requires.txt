@@ -1,4 +1,0 @@
-langgraph>=0.6.0
-langchain>=0.3.0
-langchain-openai>=0.3.0
-langgraph-api>=0.13.0
