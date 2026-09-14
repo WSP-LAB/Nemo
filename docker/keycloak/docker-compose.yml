@@ -1,0 +1,15 @@
+# Local Keycloak for running the examples outside Kubernetes.
+#
+#   docker compose -f docker/keycloak/docker-compose.yml up -d
+#   export NEMO_OAUTH_ISSUER=http://localhost:8080/realms/agents
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.2
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./realm-export.json:/opt/keycloak/data/import/realm-export.json:ro

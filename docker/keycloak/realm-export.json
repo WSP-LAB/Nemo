@@ -1,0 +1,76 @@
+{
+  "realm": "agents",
+  "enabled": true,
+  "accessTokenLifespan": 300,
+  "sslRequired": "none",
+  "clientScopes": [
+    { "name": "tool:calculator",       "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    { "name": "tool:get_word_length",  "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    { "name": "tool:reverse_string",   "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    { "name": "tool:ask_search_agent", "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    { "name": "tool:ask_db_agent",     "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    { "name": "tool:web_search",       "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    { "name": "tool:query_database",   "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    { "name": "data:scratch:use",      "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    { "name": "data:web:search",       "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    { "name": "data:employees:read",   "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } }
+  ],
+  "clients": [
+    {
+      "clientId": "agent-a",
+      "name": "AGENT-A (orchestrator)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "agent-a-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "attributes": { "standard.token.exchange.enabled": "true" },
+      "defaultClientScopes": ["profile"],
+      "optionalClientScopes": [
+        "tool:calculator", "tool:get_word_length", "tool:reverse_string",
+        "tool:ask_search_agent", "tool:ask_db_agent", "tool:web_search", "tool:query_database",
+        "data:scratch:use", "data:web:search", "data:employees:read"
+      ]
+    },
+    {
+      "clientId": "agent-b",
+      "name": "AGENT-B (web search)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "agent-b-secret",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "attributes": { "standard.token.exchange.enabled": "true" },
+      "defaultClientScopes": ["profile"],
+      "optionalClientScopes": ["tool:web_search", "data:web:search"]
+    },
+    {
+      "clientId": "agent-c",
+      "name": "AGENT-C (database)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "agent-c-secret",
+      "standardFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "attributes": { "standard.token.exchange.enabled": "true" },
+      "defaultClientScopes": ["profile"],
+      "optionalClientScopes": ["tool:query_database", "data:employees:read"]
+    },
+    { "clientId": "scratch",      "name": "Resource: scratch space",   "enabled": true, "bearerOnly": true },
+    { "clientId": "web-search",   "name": "Resource: web search",      "enabled": true, "bearerOnly": true },
+    { "clientId": "employees-db", "name": "Resource: employees table", "enabled": true, "bearerOnly": true }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "email": "alice@example.org",
+      "firstName": "Alice",
+      "credentials": [{ "type": "password", "value": "alice", "temporary": false }]
+    }
+  ]
+}
