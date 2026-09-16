@@ -20,7 +20,7 @@ cd agent_c && langgraph build -t a2a-agent-c:latest && cd ..
 ## 2. **(kind-only)** Create kind cluster 
 
 ```bash
-kind create cluster --config docker/kind-config.yaml
+kind create cluster --config kind-config.yaml
 ```
 
 ## 3. **(kind-only)** Make the images available to your cluster 
