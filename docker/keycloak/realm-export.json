@@ -7,13 +7,45 @@
     { "name": "tool:calculator",       "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
     { "name": "tool:get_word_length",  "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
     { "name": "tool:reverse_string",   "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
-    { "name": "tool:ask_search_agent", "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    { "name": "tool:ask_fetch_agent",  "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
     { "name": "tool:ask_db_agent",     "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
-    { "name": "tool:web_search",       "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
-    { "name": "tool:query_database",   "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    { "name": "tool:fetch_webpage",    "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    {
+      "name": "tool:query_database",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true" },
+      "protocolMappers": [
+        {
+          "name": "audience-agent-c",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "agent-c",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
     { "name": "data:scratch:use",      "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
-    { "name": "data:web:search",       "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
-    { "name": "data:employees:read",   "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } }
+    { "name": "data:web:fetch",        "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
+    {
+      "name": "data:employees:read",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true" },
+      "protocolMappers": [
+        {
+          "name": "audience-agent-c",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "agent-c",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
   ],
   "clients": [
     {
@@ -21,17 +53,20 @@
       "name": "AGENT-A (orchestrator)",
       "enabled": true,
       "publicClient": false,
-      "clientAuthenticatorType": "client-secret",
-      "secret": "agent-a-secret",
+      "clientAuthenticatorType": "client-x509",
+      "attributes": {
+        "standard.token.exchange.enabled": "true",
+        "x509.subjectdn": "2.5.4.45=#13206634636634343632373763373037353730366532313432336361376332656563,O=SPIRE,C=US",
+        "x509.allow.regex.pattern.comparison": "false"
+      },
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true,
-      "attributes": { "standard.token.exchange.enabled": "true" },
       "defaultClientScopes": ["profile"],
       "optionalClientScopes": [
         "tool:calculator", "tool:get_word_length", "tool:reverse_string",
-        "tool:ask_search_agent", "tool:ask_db_agent", "tool:web_search", "tool:query_database",
-        "data:scratch:use", "data:web:search", "data:employees:read"
+        "tool:ask_fetch_agent", "tool:ask_db_agent", "tool:fetch_webpage", "tool:query_database",
+        "data:scratch:use", "data:web:fetch", "data:employees:read"
       ]
     },
     {
@@ -39,24 +74,28 @@
       "name": "AGENT-B (web search)",
       "enabled": true,
       "publicClient": false,
-      "clientAuthenticatorType": "client-secret",
-      "secret": "agent-b-secret",
-      "standardFlowEnabled": false,
+      "clientAuthenticatorType": "client-x509",
+      "attributes": {
+        "standard.token.exchange.enabled": "true",
+        "x509.subjectdn": "2.5.4.45=#13203761323337643435393363636262346562336462646136393334653664656539,O=SPIRE,C=US",
+        "x509.allow.regex.pattern.comparison": "false"
+      },
       "serviceAccountsEnabled": true,
-      "attributes": { "standard.token.exchange.enabled": "true" },
       "defaultClientScopes": ["profile"],
-      "optionalClientScopes": ["tool:web_search", "data:web:search"]
+      "optionalClientScopes": ["tool:fetch_webpage", "data:web:fetch"]
     },
     {
       "clientId": "agent-c",
       "name": "AGENT-C (database)",
       "enabled": true,
       "publicClient": false,
-      "clientAuthenticatorType": "client-secret",
-      "secret": "agent-c-secret",
-      "standardFlowEnabled": false,
+      "clientAuthenticatorType": "client-x509",
+      "attributes": {
+        "standard.token.exchange.enabled": "true",
+        "x509.subjectdn": "2.5.4.45=#13206562383465653739613263633734396462623338366164653333666634616130,O=SPIRE,C=US",
+        "x509.allow.regex.pattern.comparison": "false"
+      },
       "serviceAccountsEnabled": true,
-      "attributes": { "standard.token.exchange.enabled": "true" },
       "defaultClientScopes": ["profile"],
       "optionalClientScopes": ["tool:query_database", "data:employees:read"]
     },

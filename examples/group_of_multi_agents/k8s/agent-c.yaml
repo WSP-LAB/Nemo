@@ -14,6 +14,9 @@ spec:
     metadata:
       labels:
         app: agent-c-postgres
+        spiffe.io/spire-managed-identity: "true"
+      annotations:
+        inject.istio.io/templates: "sidecar,spire"
     spec:
       containers:
         - name: postgres
@@ -104,6 +107,9 @@ spec:
     metadata:
       labels:
         app: agent-c-appdb
+        spiffe.io/spire-managed-identity: "true"
+      annotations:
+        inject.istio.io/templates: "sidecar,spire"
     spec:
       containers:
         - name: postgres
@@ -171,6 +177,9 @@ spec:
     metadata:
       labels:
         app: agent-c-redis
+        spiffe.io/spire-managed-identity: "true"
+      annotations:
+        inject.istio.io/templates: "sidecar,spire"
     spec:
       containers:
         - name: redis
@@ -214,6 +223,9 @@ spec:
     metadata:
       labels:
         app: agent-c
+        spiffe.io/spire-managed-identity: "true"
+      annotations:
+        inject.istio.io/templates: "sidecar,spire"
     spec:
       serviceAccountName: agent-c
       containers:

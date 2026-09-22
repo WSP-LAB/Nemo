@@ -3,9 +3,38 @@
 #   kubectl create configmap keycloak-realm --from-file=realm-export.json
 #   kubectl apply -f keycloak.yaml
 #
-# Agents reach it at http://keycloak:8080/realms/agents. With Istio sidecar
-# injection enabled in the namespace, the hop is mTLS-protected by SPIRE-issued
-# workload certificates even though the application speaks plain HTTP.
+# Agents reach it at http://keycloak:8080/realms/agents over plain HTTP from
+# the app's point of view; Istio's sidecar terminates real mTLS on the wire
+# (verified separately: connection_security_policy=mutual_tls, raw packet
+# capture showed opaque bytes -- see project history). Client authentication
+# (RFC 8705, "client-x509" in realm-export.json) is bound to that same
+# SPIRE-issued identity: Keycloak's native EnvoyFilter-forwarded-cert lookup
+# ("envoy" x509cert-lookup provider, built in since Keycloak 26.6, no
+# third-party extension needed) reads the cert Istio forwards in
+# X-Forwarded-Client-Cert (see the EnvoyFilter below, required because
+# Istio's default XFCC omits the full certificate) and matches its Subject DN
+# -- SPIRE's CredentialComposer "uniqueid" plugin (docker/spire) is what gives
+# each agent a distinct, stable Subject DN in the first place; Keycloak's own
+# DN matcher never looks at the SAN URI.
+#
+# Two things this took to actually work, both non-obvious:
+# 1. This Deployment needs the same spire label/annotation as the agents --
+#    without it, Keycloak (and its whole pod's SPIRE-facing traffic) gets
+#    Istio's own Citadel-issued cert instead of a SPIRE one, and the Subject
+#    DN below simply won't match anything real.
+# 2. KC_PROXY_HEADERS=xforwarded is required. EnvoyProxySslClientCertificateLookup
+#    calls httpRequest.isProxyTrusted() before it even looks at XFCC; without
+#    this, that's always false and the cert lookup silently returns null (no
+#    error, just "Client authentication was attempted did not complete").
+#
+# KC_PROXY_TRUSTED_ADDRESSES=127.0.0.0/8 closes the remaining gap: without it,
+# isProxyTrusted() only checks that proxy-headers parsing is turned on, not
+# where the request actually came from, so anything that could reach this
+# pod's app port directly (bypassing its own sidecar) could hand it a forged
+# X-Forwarded-Client-Cert. 127.0.0.0/8 matches the loopback address Istio's
+# sidecar uses when relaying to the app container -- confirmed by deliberately
+# setting a non-matching CIDR and seeing auth correctly fail, then restoring
+# this value and seeing it succeed again.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -21,10 +50,13 @@ spec:
     metadata:
       labels:
         app: keycloak
+        spiffe.io/spire-managed-identity: "true"
+      annotations:
+        inject.istio.io/templates: "sidecar,spire"
     spec:
       containers:
         - name: keycloak
-          image: quay.io/keycloak/keycloak:26.2
+          image: quay.io/keycloak/keycloak:26.7.4
           args: ["start-dev", "--import-realm"]
           env:
             - name: KC_BOOTSTRAP_ADMIN_USERNAME
@@ -35,11 +67,19 @@ spec:
               value: "true"
             - name: KC_HOSTNAME_STRICT
               value: "false"
+            - name: KC_PROXY_HEADERS
+              value: xforwarded
+            - name: KC_PROXY_TRUSTED_ADDRESSES
+              value: "127.0.0.0/8"
           ports:
             - containerPort: 8080
           volumeMounts:
             - name: realm
               mountPath: /opt/keycloak/data/import
+              readOnly: true
+            - name: conf
+              mountPath: /opt/keycloak/conf/keycloak.conf
+              subPath: keycloak.conf
               readOnly: true
           readinessProbe:
             httpGet:
@@ -51,6 +91,9 @@ spec:
         - name: realm
           configMap:
             name: keycloak-realm
+        - name: conf
+          configMap:
+            name: keycloak-conf
 ---
 apiVersion: v1
 kind: Service
@@ -62,3 +105,54 @@ spec:
   ports:
     - port: 8080
       targetPort: 8080
+---
+# Blocks the plaintext-bypass spoofing risk the "envoy" cert-lookup approach
+# otherwise has: without this, a caller that skips its own sidecar could hand
+# Keycloak a forged X-Forwarded-Client-Cert directly over plain HTTP and the
+# EnvoyFilter below (which only touches the mTLS filter chain) would never
+# see or sanitize it. STRICT removes the plaintext filter chain entirely, so
+# every request is forced through the path where Envoy overwrites XFCC with
+# the identity it actually verified.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: keycloak-strict-mtls
+spec:
+  selector:
+    matchLabels:
+      app: keycloak
+  mtls:
+    mode: STRICT
+---
+# Istio's default XFCC only carries By/Hash/Subject/URI -- no full
+# certificate. Keycloak's "envoy" x509cert-lookup provider needs the actual
+# cert (Cert= or Chain=) to construct an X509Certificate object, so this
+# forces the inbound HTTP connection manager to sanitize and re-set XFCC with
+# the certificate included. Verified empirically against a throwaway
+# SPIRE-managed pod before being applied here.
+apiVersion: networking.istio.io/v1alpha3
+kind: EnvoyFilter
+metadata:
+  name: keycloak-xfcc-full-cert
+spec:
+  workloadSelector:
+    labels:
+      app: keycloak
+  configPatches:
+    - applyTo: NETWORK_FILTER
+      match:
+        context: SIDECAR_INBOUND
+        listener:
+          filterChain:
+            filter:
+              name: envoy.filters.network.http_connection_manager
+      patch:
+        operation: MERGE
+        value:
+          typed_config:
+            "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+            forward_client_cert_details: SANITIZE_SET
+            set_current_client_cert_details:
+              subject: true
+              uri: true
+              cert: true

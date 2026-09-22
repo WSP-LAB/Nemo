@@ -248,6 +248,13 @@ data:
           namespace = "spire"
         }
       }
+
+      # Since SPIRE 1.9 every workload SVID otherwise has the identical Subject
+      # "C=US, O=SPIRE" (spire#3110). This puts x500UniqueIdentifier
+      # (sha256(SPIFFE ID)[:32], the pre-1.9 default) back into the Subject so
+      # each workload has a distinct, stable DN -- which is what Keycloak's
+      # X509 client authenticator matches on (it never looks at the SAN URI).
+      CredentialComposer "uniqueid" {}
     }
 
     health_checks {
@@ -309,7 +316,7 @@ spec:
       shareProcessNamespace: true
       containers:
         - name: spire-server
-          image: ghcr.io/spiffe/spire-server:1.5.4
+          image: ghcr.io/spiffe/spire-server:1.15.3
           imagePullPolicy: IfNotPresent
           args:
             - -config
@@ -886,7 +893,7 @@ spec:
       serviceAccountName: spire-agent
       containers:
         - name: spire-agent
-          image: ghcr.io/spiffe/spire-agent:1.5.4
+          image: ghcr.io/spiffe/spire-agent:1.15.3
           imagePullPolicy: IfNotPresent
           args: ["-config", "/run/spire/config/agent.conf"]
           volumeMounts:
