@@ -89,3 +89,11 @@ curl -X POST "http://127.0.0.1:8123/a2a/${ASSISTANT_ID}" \
   }'
 
 ```
+
+## 10. Applying Nemo
+1. do docker/apply_nemo.md
+   - create SPIRE server
+   - register agents to SPIRE server
+2. do nemo/apply_nemo.md
+   - attach securityScheme feature to langgraph agent server
+   - inject middleware to langchain agents

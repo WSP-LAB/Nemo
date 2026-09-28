@@ -40,6 +40,28 @@ kubectl rollout restart deployment/agent-a-redis deployment/agent-b-redis deploy
 kubectl get pods -n default -w
 ```
 
-# NEMO - middlewares
+## 6. Keycloak(인가 서버) 배포
+> `keycloak.yaml`이 SPIRE 라벨(`spiffe.io/spire-managed-identity`), Istio 사이드카 템플릿(`sidecar,spire`), `PeerAuthentication`(STRICT), `EnvoyFilter`(XFCC에 인증서 포함)를 씀. 사이드카 없이 뜨면 client-x509 인증(에이전트 인증서의 Subject DN 매칭)이 동작하지 않음. 자세한 이유는 `docker/keycloak/keycloak.yaml` 상단 주석 참고.
+```bash
+# 레포 루트에서
+cd docker/keycloak
 
-...
+# ConfigMap 2개 — Deployment가 둘 다 마운트함 (keycloak-conf가 없으면 파드가 안 뜸)
+#   keycloak-realm: realm "agents" (client agent-a/b/c, tool:*/data:* scope) — 시작 시 import
+#   keycloak-conf:  spi-x509cert-lookup-provider=envoy (XFCC 헤더에서 클라이언트 인증서를 읽음)
+# --dry-run ... | apply 형태라 파일을 고친 뒤 다시 실행해도 됨
+kubectl create configmap keycloak-realm --from-file=realm-export.json --dry-run=client -o yaml | kubectl apply -f -
+kubectl create configmap keycloak-conf --from-file=keycloak.conf --dry-run=client -o yaml | kubectl apply -f -
+
+kubectl apply -f keycloak.yaml
+
+# 확인: keycloak 파드가 2/2 Ready (keycloak + istio-proxy).
+# readinessProbe가 /realms/agents를 호출하므로 Ready = realm import 완료. start-dev라 30초~1분 걸림.
+kubectl get pods -l app=keycloak -w
+
+# realm/ConfigMap을 고쳤다면: ConfigMap 갱신 후 재시작 (import는 시작할 때만 일어남)
+kubectl rollout restart deployment/keycloak
+```
+
+에이전트는 `http://keycloak:8080/realms/agents`로 접속함 (`NEMO_OAUTH_ISSUER`). 앱에서는 평문 HTTP지만 실제 연결은 양쪽 사이드카 사이의 mTLS.
+
