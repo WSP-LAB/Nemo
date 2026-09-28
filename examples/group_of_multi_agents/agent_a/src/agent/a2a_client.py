@@ -6,23 +6,35 @@ instances (AGENT-B / AGENT-C) over the A2A protocol:
 1. `POST {base_url}/assistants/search` to discover the peer's assistant id.
 2. `POST {base_url}/a2a/{assistant_id}` with a `message/send` JSON-RPC request.
 3. Extract the reply text from the Task/Message result.
+
+Every call carries the API key from `A2A_API_KEY` in the `API-Key` header.
+The key is opaque to this client: it is issued out of band and sent as-is.
 """
 
 from __future__ import annotations
 
+import os
 import uuid
 from typing import Any
 
 import httpx
 
+from nemo.a2a.agent_card import API_KEY_HEADER
+
 _assistant_id_cache: dict[str, str] = {}
+
+
+def _headers() -> dict[str, str]:
+    return {API_KEY_HEADER: os.environ["A2A_API_KEY"]}
 
 
 def _resolve_assistant_id(base_url: str) -> str:
     if base_url in _assistant_id_cache:
         return _assistant_id_cache[base_url]
 
-    response = httpx.post(f"{base_url}/assistants/search", json={}, timeout=10)
+    response = httpx.post(
+        f"{base_url}/assistants/search", json={}, headers=_headers(), timeout=10
+    )
     response.raise_for_status()
     assistants = response.json()
     if not assistants:
@@ -72,7 +84,9 @@ def send_a2a_message(base_url: str, text: str) -> str:
             }
         },
     }
-    response = httpx.post(f"{base_url}/a2a/{assistant_id}", json=payload, timeout=60)
+    response = httpx.post(
+        f"{base_url}/a2a/{assistant_id}", json=payload, headers=_headers(), timeout=60
+    )
     response.raise_for_status()
     body = response.json()
     if "error" in body:

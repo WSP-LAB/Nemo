@@ -1,52 +1,70 @@
-"""Authenticate A2A callers and describe that to peers on the agent card."""
+"""Authentication handler for LangGraph Agent Server.
+
+Register it in ``langgraph.json``::
+
+    "auth": {"path": "./src/agent/auth.py:auth"}
+
+with ``src/agent/auth.py`` containing ``from nemo.a2a.auth import auth``.
+
+Every request (REST and A2A alike) must carry ``Authorization: Bearer <jwt>``
+issued by the realm and addressed to this agent. The verified token is kept on
+the user object so the middlewares can exchange it further down the chain.
+
+The one exception is fetching the public A2A agent card: peers read it to
+learn how to authenticate, so they cannot have a token yet.
+"""
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Mapping
-from typing import Any
 
-from nemo.a2a.config import Authenticate
-from nemo.oauth import Claims, JwtVerifier, OAuthSettings, TokenVerificationError
+from langgraph_sdk import Auth
 
-OAUTH2_SCHEME = "oauth2"
-MTLS_SCHEME = "mtls"
+from nemo.a2a.agent_card import API_KEY_HEADER, A2APaths
+from nemo.oauth import JwtVerifier, OAuthSettings, TokenVerificationError
+
+auth = Auth()
+
+_settings = OAuthSettings.from_env()
+_verifier = JwtVerifier(_settings)
+_a2a_paths = A2APaths()
+# ASGI header names are lowercase bytes.
+_API_KEY_HEADER = API_KEY_HEADER.lower().encode()
 
 
-def bearer_authenticator(verifier: JwtVerifier, audience: str) -> Authenticate:
-    """Verify `Authorization: Bearer <jwt>` the same way nemo.server.auth does."""
+@auth.authenticate
+async def authenticate(
+    authorization: str | None, path: str, method: str, headers: dict[bytes, bytes]
+) -> Auth.types.MinimalUserDict:
+    
+    # no authN for public agent card requests
+    if _a2a_paths.is_public_card_request(path, method):
+        return {"identity": "anonymous", "permissions": [], "is_authenticated": False}
 
-    async def authenticate(headers: Mapping[str, str]) -> Claims | None:
-        authorization = headers.get("authorization")
-        if not authorization:
-            return None
-        scheme, _, token = authorization.partition(" ")
-        if scheme.lower() != "bearer" or not token:
-            raise TokenVerificationError("Bearer token required")
+    # OAuth 2.0 authN
+    scheme, _, token = (authorization or "").partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise Auth.exceptions.HTTPException(status_code=401, detail="Bearer token required")
+    try:
         # verify() may fetch the JWKS over the network; keep it off the event loop.
-        return await asyncio.to_thread(verifier.verify, token.strip(), audience=audience)
+        claims = await asyncio.to_thread(_verifier.verify, token, audience=_settings.audience)
+    except TokenVerificationError as error:
+        raise Auth.exceptions.HTTPException(status_code=401, detail=str(error)) from error
 
-    return authenticate
+    # apiKey authN
+    api_key = headers.get(_API_KEY_HEADER)
+    if api_key is None:
+        raise Auth.exceptions.HTTPException(status_code=401, detail="API key required")
+    def _verify_api_key(api_key: str, subject: str) -> bool:
+        return True
+    api_key = api_key.decode()
+    if not _verify_api_key(api_key, claims.subject):
+        raise Auth.exceptions.HTTPException(status_code=403, detail="Invalid API key")
 
-
-def oauth2_security_scheme(settings: OAuthSettings) -> dict[str, Any]:
-    """
-    Advertise the realm peers get tokens from.
-
-    Peers are agents, so they obtain tokens with the client credentials grant
-    (or exchange one, RFC 8693, at the same token endpoint).
-    """
     return {
-        "type": "oauth2",
-        "description": f"Access token issued by {settings.issuer} for audience '{settings.audience}'",
-        "oauth2MetadataUrl": f"{settings.issuer}/.well-known/openid-configuration",
-        "flows": {"clientCredentials": {"tokenUrl": settings.token_url, "scopes": {}}},
-    }
-
-
-def mtls_security_scheme() -> dict[str, Any]:
-    """Advertise that callers must connect over mTLS (enforced by the mesh sidecar)."""
-    return {
-        "type": "mutualTLS",
-        "description": "Workload identity (SPIFFE SVID) presented to the Istio sidecar",
+        "identity": claims.subject,
+        "permissions": claims.scopes,
+        "is_authenticated": True,
+        "access_token": token,
+        "api_key": api_key,
     }

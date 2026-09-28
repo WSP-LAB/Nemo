@@ -45,27 +45,30 @@ flowchart TD
 
 # A2A endpoint security
 
-[`a2a/`](a2a/) secures the A2A endpoints of LangGraph Agent Server without
-replacing them. [`server/app.py`](server/app.py) is registered as the server's
-custom HTTP app, so its middleware sits in front of the built-in `/a2a` routes;
-the server keeps running the A2A protocol (tasks, streaming, interrupts).
+[`a2a/`](a2a/) secures the A2A endpoints of LangGraph Agent Server
+without replacing them; the server keeps running the A2A protocol (tasks,
+streaming, interrupts).
+
+- [`a2a/app.py`](a2a/app.py) is registered as the server's custom HTTP
+  app, so the card middleware in [`a2a/agent_card.py`](a2a/agent_card.py) sits in front
+  of the built-in `/a2a` routes.
+- [`a2a/auth.py`](a2a/auth.py) is registered as the server's auth handler
+  (`@auth.authenticate`, `@auth.on`).
 
 ```json
 "http": {"app": "./src/agent/app.py:app"},
 "auth": {"path": "./src/agent/auth.py:auth"}
 ```
 
-with `src/agent/app.py` containing `from nemo.server.app import app`.
+with `src/agent/app.py` containing `from nemo.a2a.app import app`.
 
 | Where | What |
 |---|---|
-| Every agent card response (`/.well-known/agent-card.json`, `/a2a/{id}/.well-known/agent-card.json`, `GET /a2a/{id}`, `GetExtendedAgentCard`) | Adds `securitySchemes`/`security` (OAuth2 token from the realm, plus mTLS when `NEMO_A2A_MTLS_REQUIRED=1`), declares the extended card (`supportsAuthenticatedExtendedCard`, `capabilities.extendedAgentCard`), marks required extensions, signs the card (`NEMO_A2A_SIGNING_KEY`) |
-| Public card (the GET URLs above) | Open to anyone; `public_card_filter` trims it (e.g. `strip_skill_metadata`) while keeping the security schemes |
-| Extended card (`GetExtendedAgentCard`) | Requires a token; gets `extended_card_overrides` and is never filtered |
-| `POST /a2a/{id}` | Checks body size, Bearer token (same verifier as `server/auth.py`), method allowlist, `A2A-Version`, required extensions and an optional `authorize(claims, method, assistant_id)` hook before the server sees the call |
-| Native routes (`/runs`, `/threads`, ...) | Still guarded by `server/auth.py`; only public agent card GETs are let through without a token |
+| Every agent card response (`/.well-known/agent-card.json`, `/a2a/{id}/.well-known/agent-card.json`, `GET /a2a/{id}`, `GetExtendedAgentCard`) | Adds `securitySchemes`/`securityRequirements` in the A2A v1.0 format (OAuth2 token from the realm, mTLS and an `API-Key` header, all required), declares the extended card (`capabilities.extendedAgentCard`) |
+| Public card (the GET URLs above) | Open to anyone |
+| Extended card (`GetExtendedAgentCard`) | Requires a token; for now the same card as the public one |
+| `POST /a2a/{id}` and native routes (`/runs`, `/threads`, ...) | Bearer token and `API-Key` header checked by `a2a/auth.py` (`@auth.authenticate`; the API key check is a placeholder that accepts any key); only public agent card GETs are let through without a token |
 
-Configuration is read from `NEMO_A2A_*` variables, documented in
-[`server/app.py`](server/app.py); per-agent card settings are passed as
-`config_from_env(public_card_filter=..., extended_card_overrides=...)`. Tests: `python -m unittest discover -s tests -t .`
+Configuration is read from the `NEMO_OAUTH_*` variables, see
+[`oauth/settings.py`](oauth/settings.py). Tests: `python -m unittest discover -s tests -t .`
 from the repository root.
