@@ -1,3 +1,13 @@
+# prerequisites
+## istioctl - latest release
+ISTIO_VER=$(curl -fsSL https://api.github.com/repos/istio/istio/releases/latest | grep -oP '"tag_name":\s*"\K[^"]+')
+curl -fsSL -o istio.tar.gz "https://github.com/istio/istio/releases/download/${ISTIO_VER}/istio-${ISTIO_VER}-linux-amd64.tar.gz"
+tar xzf istio.tar.gz
+cp "istio-${ISTIO_VER}/bin/istioctl" bin/
+chmod +x bin/istioctl
+rm -rf istio.tar.gz
+
+
 # NEMO - mTLS 
 
 ## 1. SPIRE 설치

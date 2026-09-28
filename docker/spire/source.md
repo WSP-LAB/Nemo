@@ -1,29 +1,3 @@
-# kind
-ARCH=amd64
-curl -fsSL -o bin/kind "https://kind.sigs.k8s.io/dl/v0.27.0/kind-linux-${ARCH}"
-chmod +x bin/kind
-
-# kubectl - latest stable
-KVER=$(curl -fsSL https://dl.k8s.io/release/stable.txt)
-curl -fsSL -o bin/kubectl "https://dl.k8s.io/release/${KVER}/bin/linux/${ARCH}/kubectl"
-chmod +x bin/kubectl
-
-# istioctl - latest release
-ISTIO_VER=$(curl -fsSL https://api.github.com/repos/istio/istio/releases/latest | grep -oP '"tag_name":\s*"\K[^"]+')
-curl -fsSL -o istio.tar.gz "https://github.com/istio/istio/releases/download/${ISTIO_VER}/istio-${ISTIO_VER}-linux-amd64.tar.gz"
-tar xzf istio.tar.gz
-cp "istio-${ISTIO_VER}/bin/istioctl" bin/
-chmod +x bin/istioctl
-rm -rf istio.tar.gz
-
-# helm
-HELM_VER=$(curl -fsSL https://api.github.com/repos/helm/helm/releases/latest | grep -oP '"tag_name":\s*"\K[^"]+')
-curl -fsSL -o helm.tar.gz "https://get.helm.sh/helm-${HELM_VER}-linux-amd64.tar.gz"
-tar xzf helm.tar.gz
-cp linux-amd64/helm bin/
-chmod +x bin/helm
-rm -rf helm.tar.gz linux-amd64
-
 # SPIRE
 curl -fsSL -o spire-quickstart.yaml https://raw.githubusercontent.com/istio/istio/master/samples/security/spire/spire-quickstart.yaml
 curl -fsSL -o istio-spire-config.yaml https://raw.githubusercontent.com/istio/istio/master/samples/security/spire/istio-spire-config.yaml

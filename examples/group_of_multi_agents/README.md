@@ -8,6 +8,32 @@ Three independent LangGraph Agent Server deployments that talk to each other ove
 
 Each is its own LangGraph project (own `pyproject.toml` / `langgraph.json`), built into its own image, with its own Postgres + Redis for LangGraph Agent Server state. AGENT-C additionally gets its own small Postgres (`agent-c-appdb`) holding the `employees` table it queries — separate from its LangGraph-state Postgres, and accessed through a dedicated `app_readonly` role that only has `SELECT` (see `k8s/agent-c.yaml`'s `agent-c-appdb-init` ConfigMap).
 
+## prerequisites
+- kind
+  ```
+  ARCH=amd64
+  curl -fsSL -o bin/kind "https://kind.sigs.k8s.io/dl/v0.27.0/kind-linux-${ARCH}"
+  chmod +x bin/kind
+  ```
+
+- kubectl
+  ```
+  KVER=$(curl -fsSL https://dl.k8s.io/release/stable.txt)
+  curl -fsSL -o bin/kubectl "https://dl.k8s.io/release/${KVER}/bin/linux/${ARCH}/kubectl"
+  chmod +x bin/kubectl
+  ```
+
+- helm
+  ```
+  HELM_VER=$(curl -fsSL https://api.github.com/repos/helm/helm/releases/latest | grep -oP '"tag_name":\s*"\K[^"]+')
+  curl -fsSL -o helm.tar.gz "https://get.helm.sh/helm-${HELM_VER}-linux-amd64.tar.gz"
+  tar xzf helm.tar.gz
+  cp linux-amd64/helm bin/
+  chmod +x bin/helm
+  rm -rf helm.tar.gz linux-amd64
+  ```
+
+
 ## 1. Build the images
 
 ```bash
