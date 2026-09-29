@@ -5,7 +5,7 @@ Two sources, checked in order:
 1. ``runtime.context`` typed as :class:`AuthContext`. Used when the agent is
    invoked in-process (scripts, tests): the caller passes the token explicitly.
 2. ``runtime.server_info.user``. Used under LangGraph Agent Server: the
-   ``@auth.authenticate`` handler in ``nemo.a2a.auth`` verified the Bearer
+   ``@auth.authenticate`` handler in ``lc.a2a.auth`` verified the Bearer
    token and stored it on the user object.
 """
 
@@ -33,5 +33,5 @@ def get_auth_context(runtime: Any) -> AuthContext:
 
     raise RuntimeError(
         "No caller identity found. Pass context=AuthContext(...) when invoking the agent, "
-        "or register nemo.a2a.auth under LangGraph Agent Server."
+        "or register lc.a2a.auth under LangGraph Agent Server."
     )

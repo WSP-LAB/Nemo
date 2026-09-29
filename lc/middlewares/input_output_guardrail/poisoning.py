@@ -2,7 +2,7 @@ import re
 
 from langchain_core.messages import AnyMessage
 
-from nemo.models.guardrail_detection.detection import PoisonResult
+from lc.models.guardrail_detection.detection import PoisonResult
 
 # Coarse tool-poisoning heuristics: content trying to smuggle instructions
 # through tool descriptions/results rather than the conversation itself.

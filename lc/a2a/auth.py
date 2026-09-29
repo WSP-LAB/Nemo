@@ -4,7 +4,7 @@ Register it in ``langgraph.json``::
 
     "auth": {"path": "./src/agent/auth.py:auth"}
 
-with ``src/agent/auth.py`` containing ``from nemo.a2a.auth import auth``.
+with ``src/agent/auth.py`` containing ``from lc.a2a.auth import auth``.
 
 Every request (REST and A2A alike) must carry ``Authorization: Bearer <jwt>``
 issued by the realm and addressed to this agent. The verified token is kept on
@@ -20,8 +20,8 @@ import asyncio
 
 from langgraph_sdk import Auth
 
-from nemo.a2a.agent_card import API_KEY_HEADER, A2APaths
-from nemo.oauth import JwtVerifier, OAuthSettings, TokenVerificationError
+from lc.a2a.agent_card import API_KEY_HEADER, A2APaths
+from lc.oauth import JwtVerifier, OAuthSettings, TokenVerificationError
 
 auth = Auth()
 

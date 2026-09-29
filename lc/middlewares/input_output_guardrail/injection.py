@@ -2,7 +2,7 @@ import re
 
 from langchain_core.messages import AnyMessage
 
-from nemo.models.guardrail_detection.detection import InjectionResult
+from lc.models.guardrail_detection.detection import InjectionResult
 
 # Coarse indirect-prompt-injection heuristics: instructions that try to
 # override the agent's original directives from within tool/user content.

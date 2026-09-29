@@ -19,7 +19,7 @@ from typing import Any
 
 import httpx
 
-from nemo.a2a.agent_card import API_KEY_HEADER
+from lc.a2a.agent_card import API_KEY_HEADER
 
 _assistant_id_cache: dict[str, str] = {}
 

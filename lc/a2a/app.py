@@ -5,17 +5,17 @@ Register it in ``langgraph.json`` next to the auth handler::
     "http": {"app": "./src/agent/app.py:app"},
     "auth": {"path": "./src/agent/auth.py:auth"}
 
-with ``src/agent/app.py`` containing ``from nemo.a2a.app import app``.
+with ``src/agent/app.py`` containing ``from lc.a2a.app import app``.
 
 The middleware of a custom app wraps the built-in routes, so the A2A security
 middleware sees every agent card response and adds the security schemes to it,
 while the server keeps running the A2A protocol itself. Callers are
-authenticated by nemo.a2a.auth, on /a2a and the native routes alike.
+authenticated by lc.a2a.auth, on /a2a and the native routes alike.
 
 Callers must present an access token, mTLS and an API key; the card
 advertises all three.
 mTLS is enforced by the mesh sidecar, not by this app. Configuration comes
-from the NEMO_OAUTH_* variables (see nemo.oauth.settings).
+from the NEMO_OAUTH_* variables (see lc.oauth.settings).
 """
 
 from __future__ import annotations
@@ -23,8 +23,8 @@ from __future__ import annotations
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 
-from nemo.oauth import OAuthSettings
-from nemo.a2a.agent_card import API_KEY_HEADER, AgentCardMiddleware
+from lc.oauth import OAuthSettings
+from lc.a2a.agent_card import API_KEY_HEADER, AgentCardMiddleware
 
 
 def create_app() -> Starlette:

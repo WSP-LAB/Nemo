@@ -2,7 +2,7 @@ import re
 
 from langchain_core.messages import AnyMessage
 
-from nemo.models.guardrail_detection.detection import PiiResult, PiiSpan
+from lc.models.guardrail_detection.detection import PiiResult, PiiSpan
 
 # Coarse PII heuristics: email addresses and common phone number formats.
 _PII_PATTERNS = {

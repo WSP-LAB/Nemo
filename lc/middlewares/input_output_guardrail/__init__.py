@@ -1,7 +1,7 @@
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware, AgentState, hook_config
-from nemo.models.state.security_policy import SecurityPolicy
+from lc.models.state.security_policy import SecurityPolicy
 from langchain_core.messages import AIMessage
 from langgraph.runtime import Runtime
 

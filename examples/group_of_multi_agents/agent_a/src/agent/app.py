@@ -1,5 +1,5 @@
-"""Custom HTTP app that secures this agent's A2A endpoints (see nemo.a2a.app)."""
+"""Custom HTTP app that secures this agent's A2A endpoints (see lc.a2a.app)."""
 
-from nemo.a2a.app import app
+from lc.a2a.app import app
 
 __all__ = ["app"]

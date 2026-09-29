@@ -4,7 +4,7 @@ from typing import Any
 
 from langchain_core.messages import AnyMessage
 
-from nemo.models.middleware_decision.decision import TaskAuthroizationDecision
+from lc.models.middleware_decision.decision import TaskAuthroizationDecision
 
 def get_minimum_scopes_for_task(messages: list[AnyMessage]) -> list[str]:
     return sorted(scopes)

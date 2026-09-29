@@ -14,7 +14,7 @@ import threading
 from collections.abc import Callable
 from typing import Any
 
-from nemo.models.middleware_decision.decision import MiddlewareDecision
+from lc.models.middleware_decision.decision import MiddlewareDecision
 
 # Handler signature: called with arbitrary positional/keyword args supplied by
 # the caller of dispatch(); returns an AuthorizeDecision.

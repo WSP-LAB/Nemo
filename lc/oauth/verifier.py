@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import jwt
 
-from nemo.oauth.claims import Claims
-from nemo.oauth.settings import OAuthSettings
+from lc.oauth.claims import Claims
+from lc.oauth.settings import OAuthSettings
 
 _ALGORITHMS = ["RS256", "ES256"]
 

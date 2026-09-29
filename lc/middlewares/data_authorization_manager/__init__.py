@@ -2,8 +2,8 @@ from collections.abc import Callable
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware, ToolCallRequest
-from nemo.middlewares.data_authorization_manager.policy_manager import get_policy_handler_manager
-from nemo.middlewares.data_authorization_manager.token_utils import issue_data_token
+from lc.middlewares.data_authorization_manager.policy_manager import get_policy_handler_manager
+from lc.middlewares.data_authorization_manager.token_utils import issue_data_token
 from langchain_core.messages import ToolMessage
 from langgraph.types import Command
 

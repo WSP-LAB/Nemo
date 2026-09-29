@@ -60,7 +60,7 @@ streaming, interrupts).
 "auth": {"path": "./src/agent/auth.py:auth"}
 ```
 
-with `src/agent/app.py` containing `from nemo.a2a.app import app`.
+with `src/agent/app.py` containing `from lc.a2a.app import app`.
 
 | Where | What |
 |---|---|

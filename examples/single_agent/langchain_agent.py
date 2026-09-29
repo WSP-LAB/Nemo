@@ -10,7 +10,7 @@ from langchain.tools import tool
 from langchain_openai import ChatOpenAI
 from langchain import hub
 
-from nemo.middlewares import middlewares
+from lc.middlewares import middlewares
 
 
 @tool

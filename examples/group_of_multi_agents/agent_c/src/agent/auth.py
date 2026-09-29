@@ -1,5 +1,5 @@
-"""Bearer-token authentication for this agent's routes (see nemo.a2a.auth)."""
+"""Bearer-token authentication for this agent's routes (see lc.a2a.auth)."""
 
-from nemo.a2a.auth import auth
+from lc.a2a.auth import auth
 
 __all__ = ["auth"]

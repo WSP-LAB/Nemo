@@ -13,7 +13,7 @@ import orjson
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 _EXTENDED_CARD_METHOD = "GetExtendedAgentCard"
-# Header carrying the API key, as declared on the card (checked by nemo.a2a.auth).
+# Header carrying the API key, as declared on the card (checked by lc.a2a.auth).
 API_KEY_HEADER = "API-Key"
 
 
@@ -70,7 +70,7 @@ class AgentCardMiddleware:
     # ------------------------------------------------------------------
 
     async def _handle_rpc(self, scope: Scope, receive: Receive, send: Send) -> None:
-        # Authentication happens after this middleware, in nemo.a2a.auth;
+        # Authentication happens after this middleware, in lc.a2a.auth;
         # here the body is only read to find the JSON-RPC method.
         body = await _read_body(receive)
         try:

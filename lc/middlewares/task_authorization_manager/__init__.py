@@ -2,11 +2,11 @@ from collections.abc import Callable
 from typing import Any
 
 from langchain.agents.middleware import AgentMiddleware, AgentState, ToolCallRequest
-from nemo.middlewares.task_authorization_manager.minimal_toolset_inferrer import (
+from lc.middlewares.task_authorization_manager.minimal_toolset_inferrer import (
     check_tool_is_allowed_in_scopes,
     get_minimum_scopes_for_task,
 )
-from nemo.middlewares.task_authorization_manager.token_utils import check_task_token, issue_task_token
+from lc.middlewares.task_authorization_manager.token_utils import check_task_token, issue_task_token
 from langchain_core.messages import AIMessage, ToolMessage
 from langgraph.runtime import Runtime
 from langgraph.types import Command

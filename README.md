@@ -5,7 +5,7 @@
   - enable certificates per agent pod on k8s (istio(envoy) + spire)
   - enable mTLS between agents and agent <-> keycloak authorization server
 
-- nemo/
+- lc/
   - 3 middlewares
     - TaskAuthorizationManager
       - User delegates authority to langchain agent (authority scope is determined by the minimal tool set decision model)
