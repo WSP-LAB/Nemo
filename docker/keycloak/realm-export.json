@@ -43,6 +43,16 @@
             "id.token.claim": "false",
             "access.token.claim": "true"
           }
+        },
+        {
+          "name": "audience-employees-db",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "employees-db",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
         }
       ]
     }

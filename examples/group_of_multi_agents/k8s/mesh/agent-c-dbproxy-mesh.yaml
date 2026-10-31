@@ -1,0 +1,62 @@
+# Istio policies for the data proxy. Apply after docker/apply_nemo.md
+# (needs the Istio CRDs):  kubectl apply -f k8s/mesh/
+#
+# Principals are SPIFFE IDs without the "spiffe://" prefix. They assume the
+# example.org trust domain (docker/spire) and the default namespace; adjust
+# both if you deploy elsewhere.
+#
+# STRICT mTLS on the proxy: no plaintext path into it, so the
+# X-Forwarded-Client-Cert header the proxy reads is always the one its own
+# sidecar set from the verified peer certificate, never one a caller forged.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: agent-c-dbproxy-strict-mtls
+spec:
+  selector:
+    matchLabels:
+      app: agent-c-dbproxy
+  mtls:
+    mode: STRICT
+---
+# Only AGENT-C's workload may reach the proxy.
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: agent-c-dbproxy-callers
+spec:
+  selector:
+    matchLabels:
+      app: agent-c-dbproxy
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["example.org/ns/default/sa/agent-c"]
+---
+# The proxy is the only way into the employees database: any other workload,
+# AGENT-C included, is refused at the database's sidecar.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: agent-c-appdb-strict-mtls
+spec:
+  selector:
+    matchLabels:
+      app: agent-c-appdb
+  mtls:
+    mode: STRICT
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata:
+  name: agent-c-appdb-only-proxy
+spec:
+  selector:
+    matchLabels:
+      app: agent-c-appdb
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["example.org/ns/default/sa/agent-c-dbproxy"]

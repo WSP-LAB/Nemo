@@ -1,0 +1,83 @@
+# Data proxy in front of AGENT-C's employees database (lc/proxy).
+#
+# AGENT-C sends SQL plus a per-tool access token over HTTP; the proxy checks,
+# in order:
+#   1. the caller's mTLS workload identity (SPIFFE ID from the sidecar's XFCC header)
+#   2. the token: signature, issuer, expiry, audience "employees-db" (lc.oauth.JwtVerifier)
+#   3. that the token was issued to the OAuth client bound to that workload
+#   4. that the token's scopes cover the statement (data:<table>:read|write)
+# and only then runs the statement with its own read-only database role, in a
+# READ ONLY transaction under a statement timeout.
+#
+# Image: docker build -f lc/proxy/Dockerfile -t nemo-data-proxy:latest .  (from the repo root)
+# Mesh policies that make the proxy the only way into agent-c-appdb: k8s/mesh/
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-c-dbproxy
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-c-dbproxy
+  labels:
+    app: agent-c-dbproxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent-c-dbproxy
+  template:
+    metadata:
+      labels:
+        app: agent-c-dbproxy
+        spiffe.io/spire-managed-identity: "true"
+      annotations:
+        inject.istio.io/templates: "sidecar,spire"
+    spec:
+      serviceAccountName: agent-c-dbproxy
+      containers:
+        - name: proxy
+          image: nemo-data-proxy:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: NEMO_PROXY_ISSUER
+              value: http://keycloak:8080/realms/agents
+            - name: NEMO_PROXY_AUDIENCE
+              value: employees-db
+            # Only AGENT-C's workload may call, and only with tokens issued to
+            # the agent-c client. Trust domain comes from docker/spire.
+            - name: NEMO_PROXY_CALLER_BINDINGS
+              value: spiffe://example.org/ns/$(POD_NAMESPACE)/sa/agent-c=agent-c
+            - name: NEMO_PROXY_DB_URI
+              value: postgresql://app_readonly:app_readonly_password@agent-c-appdb:5432/postgres
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-c-dbproxy
+spec:
+  selector:
+    app: agent-c-dbproxy
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

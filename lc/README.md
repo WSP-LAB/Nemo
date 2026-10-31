@@ -72,3 +72,26 @@ with `src/agent/app.py` containing `from lc.a2a.app import app`.
 Configuration is read from the `NEMO_OAUTH_*` variables, see
 [`oauth/settings.py`](oauth/settings.py). Tests: `python -m unittest discover -s tests -t .`
 from the repository root.
+
+# Data access proxy
+
+[`proxy/`](proxy/) sits in front of a data server (B-2). A tool sends its
+request with the per-tool access token (B-1); the proxy verifies the token with
+the shared verifier [`oauth/verifier.py`](oauth/verifier.py) (C) and only then
+reaches the data server with its own credentials. The first backend is a
+Postgres gateway, [`proxy/postgres.py`](proxy/postgres.py).
+
+| Layer | Check | Failure |
+|---|---|---|
+| Workload (certificate) | `URI=` SPIFFE ID in the sidecar's `X-Forwarded-Client-Cert` is a configured caller | 403 |
+| Token (OAuth) | Signature, issuer, expiry, audience = the proxy's resource server | 401 |
+| Binding | Token `azp` is the OAuth client bound to that workload | 403 |
+| Scope | Token covers `data:<table>:read`, or `data:<table>:write` if the statement modifies data, for every table ([`proxy/sql_policy.py`](proxy/sql_policy.py)) | 403 |
+| Statement | One query or DML statement; no DDL, COPY, SET, table functions | 400 |
+| Database | Proxy's own role, READ ONLY transaction for reads, statement timeout | 400 |
+
+The proxy executes the statement re-rendered from its parse tree, so the
+database runs exactly what was authorized. Configuration comes from the
+`NEMO_PROXY_*` variables, see [`proxy/settings.py`](proxy/settings.py). Image:
+`docker build -f lc/proxy/Dockerfile -t nemo-data-proxy:latest .` from the
+repository root.

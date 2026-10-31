@@ -6,7 +6,18 @@ Three independent LangGraph Agent Server deployments that talk to each other ove
 - **AGENT-B** (`agent_b/`) — webpage-fetch worker (`fetch_webpage`: fetches a URL and returns its visible text).
 - **AGENT-C** (`agent_c/`) — database worker (`query_database`, read-only SELECT access to a seeded `employees` table).
 
-Each is its own LangGraph project (own `pyproject.toml` / `langgraph.json`), built into its own image, with its own Postgres + Redis for LangGraph Agent Server state. AGENT-C additionally gets its own small Postgres (`agent-c-appdb`) holding the `employees` table it queries — separate from its LangGraph-state Postgres, and accessed through a dedicated `app_readonly` role that only has `SELECT` (see `k8s/agent-c.yaml`'s `agent-c-appdb-init` ConfigMap).
+Each is its own LangGraph project (own `pyproject.toml` / `langgraph.json`), built into its own image, with its own Postgres + Redis for LangGraph Agent Server state. AGENT-C additionally gets its own small Postgres (`agent-c-appdb`) holding the `employees` table it queries — separate from its LangGraph-state Postgres, and reached only through the data proxy (`agent-c-dbproxy`, see below).
+
+### AGENT-C's data proxy
+
+AGENT-C holds no database credentials. Its `query_database` tool exchanges the caller's token for a per-tool token (`data:employees:read`, audience `employees-db`) and sends the SQL with that token to `agent-c-dbproxy` (the `lc/proxy` module, `k8s/agent-c-dbproxy.yaml`). The proxy runs the statement with its own `app_readonly` role (see the `agent-c-appdb-init` ConfigMap) only after these checks pass:
+
+1. The caller's mTLS workload identity is AGENT-C's SPIFFE ID.
+2. The token is valid and addressed to `employees-db`.
+3. The token was issued to the `agent-c` client.
+4. The token's scopes cover every table the statement touches.
+
+Read statements run in a READ ONLY transaction. Once Nemo is applied, the policies in `k8s/mesh/` make the proxy the only workload that can reach `agent-c-appdb`.
 
 ## prerequisites
 - kind
@@ -40,6 +51,7 @@ Each is its own LangGraph project (own `pyproject.toml` / `langgraph.json`), bui
 cd agent_a && langgraph build -t a2a-agent-a:latest && cd ..
 cd agent_b && langgraph build -t a2a-agent-b:latest && cd ..
 cd agent_c && langgraph build -t a2a-agent-c:latest && cd ..
+(cd ../.. && docker build -f lc/proxy/Dockerfile -t nemo-data-proxy:latest .)
 ```
 > `langgraph build` gets langgraph.json as an input and builds the docker images. That is all what that command does.
 
@@ -55,6 +67,7 @@ kind create cluster --config kind-config.yaml
 kind load docker-image a2a-agent-a:latest --name agent-mesh
 kind load docker-image a2a-agent-b:latest --name agent-mesh
 kind load docker-image a2a-agent-c:latest --name agent-mesh
+kind load docker-image nemo-data-proxy:latest --name agent-mesh
 ```
 > `kind load` makes the locally built docker images available to the kind cluster.
 
@@ -123,3 +136,7 @@ curl -X POST "http://127.0.0.1:8123/a2a/${ASSISTANT_ID}" \
 2. do lc/apply_nemo.md
    - attach securityScheme feature to langgraph agent server
    - inject middleware to langchain agents
+3. apply the mesh policies for AGENT-C's data proxy
+   ```bash
+   kubectl apply -f k8s/mesh/
+   ```

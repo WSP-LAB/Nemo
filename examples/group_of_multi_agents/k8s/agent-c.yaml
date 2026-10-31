@@ -242,8 +242,20 @@ spec:
               value: redis://agent-c-redis:6379
             - name: POSTGRES_URI
               value: postgres://postgres:postgres@agent-c-postgres:5432/postgres?sslmode=disable
-            - name: APP_DB_URI
-              value: postgresql://app_readonly:app_readonly_password@agent-c-appdb:5432/postgres
+            # No database credentials here: the employees table is reached only
+            # through the data proxy (k8s/agent-c-dbproxy.yaml).
+            - name: DATA_PROXY_URL
+              value: http://agent-c-dbproxy:8080
+            - name: DATA_PROXY_AUDIENCE
+              value: employees-db
+            - name: NEMO_OAUTH_ISSUER
+              value: http://keycloak:8080/realms/agents
+            - name: NEMO_OAUTH_CLIENT_ID
+              value: agent-c
+            # The sidecar's SPIRE-issued mTLS certificate authenticates this
+            # agent to Keycloak (client-x509), see docker/keycloak/keycloak.yaml.
+            - name: NEMO_OAUTH_CLIENT_AUTH_METHOD
+              value: mtls_proxy
           readinessProbe:
             httpGet:
               path: /ok
