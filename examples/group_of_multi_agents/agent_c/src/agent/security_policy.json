@@ -1,0 +1,28 @@
+{
+  "securitySchemes": {
+    "oauth2": {
+      "type": "oauth2",
+      "flow": "clientCredentials",
+      "description": "Access token from the realm, scoped to the one task this worker performs."
+    },
+    "mtls": {
+      "type": "mtls",
+      "description": "Workload identity (SPIFFE SVID) presented to the Istio sidecar."
+    },
+    "apikey": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "API-Key",
+      "description": "Key shared across this deployment out of band. Says the caller belongs to the deployment, not which caller it is."
+    }
+  },
+  "securityRequirements": [
+    {
+      "oauth2": {
+        "tool:query_database": "Run a read-only SELECT against the employees table (id, name, department, salary) and return the rows."
+      },
+      "mtls": [],
+      "apikey": []
+    }
+  ]
+}
