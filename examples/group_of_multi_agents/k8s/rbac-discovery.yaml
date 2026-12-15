@@ -1,0 +1,39 @@
+# Lets the agents ask the API server which Services are agents.
+#
+#   kubectl apply -f k8s/rbac-discovery.yaml
+#
+# lc/a2a/discovery.py reads the list with the pod's own ServiceAccount token.
+# Without this binding that call returns 403 and each agent falls back to its
+# A2A_PEERS variable, so a missing binding degrades discovery rather than
+# stopping an agent from starting -- which also means a 403 is easy to miss.
+# `kubectl logs deploy/agent-a | grep discovery` says which path was taken.
+#
+# Read-only, and only on Services: this is the list of addresses the cluster
+# already resolves by DNS, not a way into anything else. The cards themselves
+# are fetched from the agents, not from here.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: a2a-peer-discovery
+rules:
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list"]
+---
+# One binding naming every agent's ServiceAccount. A new agent is reachable by
+# discovery only once its ServiceAccount is listed under `subjects` here.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: a2a-peer-discovery
+subjects:
+  - kind: ServiceAccount
+    name: agent-a
+  - kind: ServiceAccount
+    name: agent-b
+  - kind: ServiceAccount
+    name: agent-c
+roleRef:
+  kind: Role
+  name: a2a-peer-discovery
+  apiGroup: rbac.authorization.k8s.io
