@@ -273,6 +273,9 @@ apiVersion: v1
 kind: Service
 metadata:
   name: agent-c
+  labels:
+    # What lc/a2a/discovery.py selects on: this Service fronts an A2A agent.
+    a2a.nemo/agent: "true"
 spec:
   selector:
     app: agent-c

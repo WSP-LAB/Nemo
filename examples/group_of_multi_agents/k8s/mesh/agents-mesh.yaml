@@ -1,0 +1,30 @@
+# Istio policies for the agents themselves. Apply after docker/apply_nemo.md
+# (needs the Istio CRDs):  kubectl apply -f k8s/mesh/
+#
+# Every agent card in this example declares mutualTLS as required, and every
+# agent's policy leaves it to the sidecar ({"type": "mtls", "verify":
+# "sidecar"}), so this file is what makes that declaration true. Without it the
+# mesh default is PERMISSIVE: a workload that skips its own sidecar reaches an
+# agent over plain HTTP, arrives with no X-Forwarded-Client-Cert at all, and
+# gets in on a valid token alone -- while the card says a certificate was
+# required. A2A v1.0 section 7.4 puts the server under a MUST to authenticate
+# every request against the requirements it published.
+#
+# No selector, so it covers the whole namespace: the agents, their Postgres and
+# Redis, and anything added later. That is safe here only because every pod in
+# this example carries the SPIRE label and the "sidecar,spire" template (see
+# k8s/agent-*.yaml) -- STRICT removes the plaintext filter chain, so a pod that
+# came up without a sidecar would lose all of its traffic. Check before
+# narrowing or widening the scope:
+#
+#   kubectl get pods -o custom-columns=\
+#   'NAME:.metadata.name,READY:.status.containerStatuses[*].ready'
+#
+# A pod showing one container instead of two has no sidecar.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default-strict-mtls
+spec:
+  mtls:
+    mode: STRICT
