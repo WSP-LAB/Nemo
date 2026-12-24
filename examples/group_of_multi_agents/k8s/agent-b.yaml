@@ -143,6 +143,14 @@ spec:
               value: redis://agent-b-redis:6379
             - name: POSTGRES_URI
               value: postgres://postgres:postgres@agent-b-postgres:5432/postgres?sslmode=disable
+            - name: NEMO_OAUTH_ISSUER
+              value: http://keycloak:8080/realms/agents
+            - name: NEMO_OAUTH_CLIENT_ID
+              value: agent-b
+            # The sidecar's SPIRE-issued mTLS certificate authenticates this
+            # agent to Keycloak (client-x509), see docker/keycloak/keycloak.yaml.
+            - name: NEMO_OAUTH_CLIENT_AUTH_METHOD
+              value: mtls_proxy
           readinessProbe:
             httpGet:
               path: /ok
@@ -160,6 +168,9 @@ apiVersion: v1
 kind: Service
 metadata:
   name: agent-b
+  labels:
+    # What lc/a2a/discovery.py selects on: this Service fronts an A2A agent.
+    a2a.nemo/agent: "true"
 spec:
   selector:
     app: agent-b

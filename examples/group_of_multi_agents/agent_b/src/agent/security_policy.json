@@ -1,0 +1,21 @@
+{
+  "securitySchemes": {
+    "oauth2": {
+      "type": "oauth2",
+      "flow": "clientCredentials",
+      "description": "Access token from the realm, scoped to the one task this worker performs."
+    },
+    "mtls": {
+      "type": "mtls",
+      "description": "Workload identity (SPIFFE SVID) presented to the Istio sidecar."
+    }
+  },
+  "securityRequirements": [
+    {
+      "oauth2": {
+        "tool:fetch_webpage": "Fetch a webpage by URL and return its visible text."
+      },
+      "mtls": []
+    }
+  ]
+}

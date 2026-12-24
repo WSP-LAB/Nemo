@@ -4,6 +4,86 @@
   "accessTokenLifespan": 300,
   "sslRequired": "none",
   "clientScopes": [
+    {
+      "name": "basic",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "false", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": { "access.token.claim": "true", "introspection.token.claim": "true" }
+        },
+        {
+          "name": "auth_time",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usersessionmodel-note-mapper",
+          "config": {
+            "user.session.note": "AUTH_TIME",
+            "claim.name": "auth_time",
+            "jsonType.label": "long",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "aud-agent-a",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "audience-agent-a",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "agent-a",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "aud-agent-b",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "audience-agent-b",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "agent-b",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "aud-agent-c",
+      "protocol": "openid-connect",
+      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "false" },
+      "protocolMappers": [
+        {
+          "name": "audience-agent-c",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "agent-c",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
     { "name": "tool:calculator",       "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
     { "name": "tool:get_word_length",  "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
     { "name": "tool:reverse_string",   "protocol": "openid-connect", "attributes": { "include.in.token.scope": "true" } },
@@ -72,11 +152,12 @@
       "standardFlowEnabled": false,
       "directAccessGrantsEnabled": true,
       "serviceAccountsEnabled": true,
-      "defaultClientScopes": ["profile"],
+      "defaultClientScopes": ["profile", "basic"],
       "optionalClientScopes": [
         "tool:calculator", "tool:get_word_length", "tool:reverse_string",
         "tool:ask_fetch_agent", "tool:ask_db_agent", "tool:fetch_webpage", "tool:query_database",
-        "data:scratch:use", "data:web:fetch", "data:employees:read"
+        "data:scratch:use", "data:web:fetch", "data:employees:read",
+        "aud-agent-a", "aud-agent-b", "aud-agent-c"
       ]
     },
     {
@@ -91,8 +172,8 @@
         "x509.allow.regex.pattern.comparison": "false"
       },
       "serviceAccountsEnabled": true,
-      "defaultClientScopes": ["profile"],
-      "optionalClientScopes": ["tool:fetch_webpage", "data:web:fetch"]
+      "defaultClientScopes": ["profile", "basic"],
+      "optionalClientScopes": ["tool:fetch_webpage", "data:web:fetch", "aud-agent-a", "aud-agent-b", "aud-agent-c"]
     },
     {
       "clientId": "agent-c",
@@ -106,8 +187,8 @@
         "x509.allow.regex.pattern.comparison": "false"
       },
       "serviceAccountsEnabled": true,
-      "defaultClientScopes": ["profile"],
-      "optionalClientScopes": ["tool:query_database", "data:employees:read"]
+      "defaultClientScopes": ["profile", "basic"],
+      "optionalClientScopes": ["tool:query_database", "data:employees:read", "aud-agent-a", "aud-agent-b", "aud-agent-c"]
     },
     { "clientId": "scratch",      "name": "Resource: scratch space",   "enabled": true, "bearerOnly": true },
     { "clientId": "web-search",   "name": "Resource: web search",      "enabled": true, "bearerOnly": true },
@@ -119,6 +200,9 @@
       "enabled": true,
       "email": "alice@example.org",
       "firstName": "Alice",
+      "lastName": "Kim",
+      "emailVerified": true,
+      "requiredActions": [],
       "credentials": [{ "type": "password", "value": "alice", "temporary": false }]
     }
   ]

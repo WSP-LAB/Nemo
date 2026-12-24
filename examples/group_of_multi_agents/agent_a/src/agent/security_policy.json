@@ -1,0 +1,22 @@
+{
+  "securitySchemes": {
+    "oauth2": {
+      "type": "oauth2",
+      "flow": "clientCredentials",
+      "description": "Access token from the realm. This agent is the entry point users reach, so every call carries one."
+    },
+    "mtls": {
+      "type": "mtls",
+      "description": "Workload identity (SPIFFE SVID) presented to the Istio sidecar."
+    },
+    "apikey": {
+      "type": "apiKey",
+      "in": "header",
+      "name": "API-Key",
+      "description": "Key shared across this deployment out of band. Says the caller belongs to the deployment, not which caller it is."
+    }
+  },
+  "securityRequirements": [
+    { "oauth2": [], "mtls": [], "apikey": [] }
+  ]
+}

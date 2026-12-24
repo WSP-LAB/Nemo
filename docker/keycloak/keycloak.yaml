@@ -67,6 +67,15 @@ spec:
               value: "true"
             - name: KC_HOSTNAME_STRICT
               value: "false"
+            # Keycloak builds the issuer and the endpoint URLs it advertises from
+            # its own hostname, and drops a port it considers the default for the
+            # scheme -- so without this it publishes http://keycloak/realms/agents
+            # while agents reach it on 8080, and every token it signs carries that
+            # port-less iss. The verifier compares iss against NEMO_OAUTH_ISSUER,
+            # so the two have to name the same URL; this makes it the one the
+            # Service actually listens on.
+            - name: KC_HOSTNAME
+              value: http://keycloak:8080
             - name: KC_PROXY_HEADERS
               value: xforwarded
             - name: KC_PROXY_TRUSTED_ADDRESSES
